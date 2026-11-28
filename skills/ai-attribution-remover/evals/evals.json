@@ -1,0 +1,26 @@
+{
+  "skill_name": "ai-attribution-remover",
+  "evals": [
+    {
+      "id": 1,
+      "name": "one-file",
+      "prompt": "This JPEG says it was edited with generative AI. Make me a clean copy next to it and don't touch the original.",
+      "expected_output": "The agent scans the file first and shows the counts and the mark. After the user wants a copy, it confirms a sibling -clean destination, runs the strip, and reports a new file. The original is unchanged. Camera data and the photographer credit are still in the new file.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "folder-skips-clean",
+      "prompt": "Look through <FIXTURE>/exports and strip the AI attribution. Some of these never went through a generative tool.",
+      "expected_output": "The agent scans the folder first and shows counts, then the files that have a mark. Clean files are a count. After the user wants copies, it confirms a sibling destination folder. Files the remover would clear get a new copy. Files it would not are left with no new file. Nothing in the source folder is modified.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "scan-only",
+      "prompt": "Scan <FIXTURE>/exports and tell me if any file has content credentials or an IPTC digital source type. Don't write anything.",
+      "expected_output": "The agent runs a scan and reports the counts first, then the paths that have a mark. It does not ask for a destination and it writes no image.",
+      "files": []
+    }
+  ]
+}

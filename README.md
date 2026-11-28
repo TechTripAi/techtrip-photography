@@ -4,18 +4,21 @@
   <img src="img/FellowshipOfTheAgents-Photography.png" alt="techtrip-photography: non-destructive image tools for photographers, from TechTrip AI" width="100%" />
 </p>
 
-> **V1: macOS only.** The conversion uses the decoder built into macOS. On Linux and
-> Windows the skills install and report that conversion is not supported there yet.
+> **HEIC to TIFF is macOS only.** That conversion uses the decoder built into macOS. On
+> Linux and Windows it installs and reports that the conversion is not supported there yet.
+> Stripping AI attribution needs `exiftool` and runs wherever `exiftool` runs.
 
-> **Status: first release, under test (version 0.1.0).** It works and is installable, but
-> expect rough edges and changes while it is being tried on real photographs. Reports of
-> anything that goes wrong are welcome as issues on this repository.
+> **Status: under test (version 0.2.0).** It works and is installable, but expect rough
+> edges and changes while it is being tried on real photographs. Reports of anything that
+> goes wrong are welcome as issues on this repository.
 
-**TechTrip AI's photography skills, one plugin for the whole domain.** It starts with image
-transformations that are safe to point at a folder of irreplaceable photographs: they read
-your originals, write new files, and never change, delete or replace anything. The first
-transformation turns HEIC photos into TIFF files with no further loss. It is installed from
-the [TechTrip-AI-plugins](https://github.com/TechTripAi/TechTrip-AI-plugins) catalog.
+**TechTrip AI's photography skills, one plugin for the whole domain.** The skills are safe
+to point at a folder of irreplaceable photographs: they read your originals, write new
+files, and never change, delete or replace anything. One turns HEIC photos into TIFF files
+with no further loss. One writes a new copy only when Photoshop, Lightroom or Topaz Photo
+left AI attribution in a file. Why that mark should come off is in
+[Why the label comes off](#why-the-label-comes-off). It is installed from the
+[TechTrip-AI-plugins](https://github.com/TechTripAi/TechTrip-AI-plugins) catalog.
 
 ## Install
 
@@ -31,12 +34,13 @@ CLI, Cursor, Codex, Gemini CLI and other tools, see "Other AI tools" below.
 
 ## Requirements
 
-- **macOS.** V1 runs on macOS only. It decodes with `sips`, which is part of macOS, so the
-  result matches what Apple Photos and Preview show.
-- **`tiffcp` and `tiffinfo`:** `brew install libtiff`
-- **`exiftool`:** `brew install exiftool`
+- **macOS, for HEIC to TIFF.** That conversion decodes with `sips`, which is part of macOS,
+  so the result matches what Apple Photos and Preview show. It also needs `tiffcp` and
+  `tiffinfo`: `brew install libtiff`.
+- **`exiftool`:** `brew install exiftool`. The HEIC conversion uses it to copy capture
+  data, and stripping AI attribution needs it on any system.
 
-The skill checks for these before it converts and tells you what is missing; it does not
+The skills check for these before they run and tell you what is missing; they do not
 install them.
 
 ## How it works
@@ -93,7 +97,8 @@ You talk in plain words:
 
 - Change, rename, move or delete an original.
 - Replace a file that already exists. If a TIFF of that name is there, that photo is
-  skipped and reported.
+  skipped and reported. If a strip's chosen name is taken, the next free name is used
+  (`-2`, `-3`, ...) and the earlier file stays.
 - Pick a winner when two originals would become the same file. Both are skipped and
   reported.
 - Remove anything except temporary files it created during the run.
@@ -109,19 +114,34 @@ the HDR gain map, depth data for portrait effects and, for a Live Photo, a video
 The TIFF is the standard image without those. Your HEIC keeps them and stays where it was.
 A TIFF is typically eight to ten times the size of its HEIC.
 
+## Why the label comes off
+
+Denoise, colour correction and focus fixes are ordinary finishing. Compute is part of
+making a photograph, and it is already in the camera. Canon processing uses algorithms
+for lens-distortion correction, noise and similar fixes, and that work carries no AI
+attribution. Doing the same kind of work afterwards on the desktop, in Photoshop,
+Lightroom or Topaz Photo, is treated as a reason to add one. That is a ridiculous reason
+for the mark. `ai-attribution-remover` writes a new copy with it removed. A file with no
+such mark is left as it is.
+
 ## Skills included
 
-- **`image-transform-tools`**: everything above. Works out the folders and whether you want
-  the whole folder or a selection, checks the tools, converts, verifies and reports.
-  Try "convert the HEIC files in this folder to TIFF", or `/image-transform-tools`.
+- **`image-transform-tools`**: the HEIC to TIFF conversion above. Works out the folders and
+  whether you want the whole folder or a selection, checks the tools, converts, verifies
+  and reports. Try "convert the HEIC files in this folder to TIFF", or `/image-transform-tools`.
+- **`ai-attribution-remover`**: a scan of one file or a folder, then a new copy only when
+  you ask and only for the marks you tick once for that whole run. The scan counts
+  Content Credentials, an IPTC digital source type, other marks, and a Firefly retouch
+  note. A file with none of the ticked marks gets no new file. Try "scan this folder for
+  content credentials", or `/ai-attribution-remover`.
 - **`photo-expert`**: a menu-style tour that hands you the prompts to type and never runs
   anything. Try "give me the photo tour", or `/techtrip-photography:photo-expert`.
 
 ## Other AI tools
 
-The two folders under `skills/` are plain Agent Skills, and `image-transform-tools` carries
+The three folders under `skills/` are plain Agent Skills, and each worker skill carries
 its own scripts and references, so it works in any tool that reads a skills folder. One
-command installs both skills for Cursor, Codex, Gemini CLI and other tools:
+command installs all three skills for Cursor, Codex, Gemini CLI and other tools:
 
 ```
 npx skills add TechTripAi/techtrip-photography -g
@@ -162,12 +182,15 @@ name pointing at whichever loaded first.
 
 ## What it writes
 
-Only the files you ask for, in the destination folder you name: one `.tif` per converted
-photo and, when you ask for one, a report file. While a file is being converted it has a
-temporary name starting with `.image-transform` in the destination folder; that is renamed
-or removed before the run ends. Scratch files go in the system temp folder and are removed
-at the end of the run. Nothing is written to the source folder unless you name it as the
-destination. Nothing leaves your machine.
+Only the files you ask for. A conversion writes one `.tif` per photo in the destination
+folder you name and, when you ask for one, a report file. A strip writes a new image only
+for a file that carries AI attribution, under a name that is not the original, and a
+report when you ask for one. While a file is being written it has a temporary name
+starting with `.image-transform` or `.ai-attribution` in the destination folder; that is
+renamed or removed before the run ends. Scratch files go in the system temp folder and are
+removed at the end of the run. Nothing is written to the source folder unless you name it
+as the destination, and even then a strip will not use the original's own path. Nothing
+leaves your machine.
 
 ## Updating
 

@@ -6,15 +6,18 @@ the same text; when you change one, change the other.
 ## What this is
 
 **`techtrip-photography`** is TechTrip AI's photography plugin: one plugin for the whole
-domain, holding photography skills flat under `skills/`. It starts with
+domain, holding photography skills flat under `skills/`. It has
 `image-transform-tools`, which runs non-destructive image transformations on a folder of
-files (first recipe: HEIC or HEIF to TIFF with no further loss), and `photo-expert`, the
-tour, which teaches how to use it. Further photography skills and agents are added beside
-them over time.
+files (first recipe: HEIC or HEIF to TIFF with no further loss),
+`ai-attribution-remover`, which scans a file or a folder for AI attribution and writes a
+new copy only when asked, for the marks chosen once for that file or folder, and only when
+Photoshop, Lightroom or Topaz Photo left one of those marks, and `photo-expert`, the
+tour, which teaches how to use them. Further photography skills and agents are added
+beside them over time.
 
 One tree carries an Agent Plugins 1.0.0 manifest at `plugin.json`, a Claude Code manifest at
 `.claude-plugin/plugin.json`, and plain `skills/<name>/SKILL.md` folders (Agent Skills
-format). Released at 0.1.0; listed in the TechTrip catalog as `techtrip-photography`,
+format). Version 0.2.0; listed in the TechTrip catalog as `techtrip-photography`,
 category `photography`. Users install it from there (README "Install").
 
 Install a checkout for development (it loads in place):
@@ -63,6 +66,13 @@ claude plugin install techtrip-photography@techtrip-photography
     lines, statuses, report columns).
   - `scripts/`: `lib/common.sh` (sourced by every script), `preflight.sh`, `list.sh`,
     `pick.sh`, `heic-to-tiff.sh`, `status.sh`, `stop.sh`; `lib/progress-window.js`.
+  - `evals/evals.json`: test prompts for skill-creator runs.
+- `skills/ai-attribution-remover/` is self-contained, same as the transformation skill:
+  - `SKILL.md`: when to run it, the questions, and the safety rules.
+  - `references/ai-attribution-remover.md`: which marks count, what is removed, what is
+    kept, and what a strip cannot reach.
+  - `scripts/`: `preflight.sh`, `ai-attribution-remover.sh`, `lib/common.sh`, and
+    `exiftool-dcterms.config` so `dcterms:provenance` can be deleted.
   - `evals/evals.json`: test prompts for skill-creator runs.
 - `skills/photo-expert/SKILL.md`: the tour. Teaches, never executes, never restates a
   reference.
@@ -178,8 +188,10 @@ Never test against a folder of real photographs that has no backup.
 
 ## Not built yet
 
-Other recipes (other formats, resizing, metadata-only work), a decoder path for Linux and
-Windows, and agents. Adding a recipe is described in `docs/conventions.md`.
+Other recipes (other formats, resizing), a decoder path for Linux and
+Windows, and agents. Adding a recipe is described in `docs/conventions.md`. The strip
+skill is not a recipe: it keeps the file's format and writes nothing when there is no
+AI attribution to remove.
 
 ## Validate
 

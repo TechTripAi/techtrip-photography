@@ -52,13 +52,22 @@ for skill in skills/*/; do
         [ -f "$skill/scripts/$s" ] && ok "$name: script $s exists" || fail "$name: SKILL.md names scripts/$s, which does not exist"
     done
 done
+# A reference or script named by any skill is resolved in whichever skill holds
+# it. The tour points at the other skills' files.
+exists_under_skills() {
+    _rel="$1"
+    for _s in skills/*/; do
+        [ -f "$_s$_rel" ] && return 0
+    done
+    return 1
+}
+for r in $(grep -ohE 'references/[a-z0-9-]+\.md' skills/*/SKILL.md skills/*/references/*.md 2>/dev/null | sort -u); do
+    if exists_under_skills "$r"; then ok "$r exists"; else fail "a skill names $r, which does not exist"; fi
+done
+for s in $(grep -ohE 'scripts/[a-z0-9-]+\.sh' skills/*/SKILL.md skills/*/references/*.md 2>/dev/null | sort -u); do
+    if exists_under_skills "$s"; then ok "$s exists"; else fail "a skill names $s, which does not exist"; fi
+done
 tt=skills/image-transform-tools
-for r in $(grep -ohE 'references/[a-z0-9-]+\.md' skills/*/SKILL.md "$tt"/references/*.md 2>/dev/null | sort -u); do
-    [ -f "$tt/$r" ] && ok "image-transform-tools: $r exists" || fail "a skill names $r, which does not exist"
-done
-for s in $(grep -ohE 'scripts/[a-z0-9-]+\.sh' "skills/$tour/SKILL.md" "$tt"/references/*.md 2>/dev/null | sort -u); do
-    [ -f "$tt/$s" ] && ok "image-transform-tools: $s exists" || fail "a skill names $s, which does not exist"
-done
 if [ -f "$tt/SKILL.md" ]; then
     lines="$(wc -l < "$tt/SKILL.md" | tr -d ' ')"
     [ "$lines" -le 200 ] && ok "image-transform-tools: SKILL.md is $lines lines" || warn "image-transform-tools: SKILL.md is $lines lines; move detail into references/"

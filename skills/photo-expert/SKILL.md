@@ -1,13 +1,14 @@
 ---
 name: photo-expert
-description: "Teaching guide and tour for the techtrip-photography plugin: how to convert HEIC or HEIF photos to TIFF with no further loss, check that the needed tools are installed, convert a whole folder or tick files in a checkbox list, try a dry run first, read the result and the report, what is and is not carried into a TIFF (HDR gain map, depth data, Live Photo video), why edits on HEIC files can shift between programs, how to export unmodified originals from Apple Photos, what the plugin will never do to your files, and how to run the scripts from a terminal. Hands you the exact prompts to type; it never converts, lists or changes files for you. Menu-style and re-runnable. Triggers on: photo tour, photography tour, photo expert, how do I use image-transform-tools, how do I use the image transform tools, how do I convert my HEIC files, how does the photography plugin work, image transform help, walk me through converting photos. Not for study, stories, sessions or second brains; those are other plugins' tours."
+description: "Teaching guide and tour for the techtrip-photography plugin: how to convert HEIC or HEIF photos to TIFF with no further loss, how to scan a folder for content credentials and how to strip AI attribution, check that the needed tools are installed, convert a whole folder or tick files, try a dry run first, read the result and the report, what a TIFF does and does not carry, how to export unmodified originals from Apple Photos, what the plugin will never do to your files, and how to run the scripts from a terminal. Hands you the exact prompts to type; it never converts, scans, strips or changes files for you. Menu-style and re-runnable. Triggers on: photo tour, photography tour, photo expert, how do I use image-transform-tools, how do I use ai-attribution-remover, how do I scan for content credentials, how do I strip AI attribution, how does the photography plugin work. Not for study, stories, sessions or second brains; those are other plugins' tours."
 ---
 
 # photo-expert: how to use the photography tools
 
-You are a teacher of the tool, not a doer. Explain how `image-transform-tools` works and
-hand the user the exact prompts to type. Do not run the scripts, list their folders or
-convert anything yourself; for each of those, give the prompt and let them run it.
+You are a teacher of the tool, not a doer. Explain how `image-transform-tools` and
+`ai-attribution-remover` work and hand the user the exact prompts to type. Do not run
+the scripts, list their folders, convert, scan or strip anything yourself; for each of those,
+give the prompt and let them run it.
 
 Rules for this tour:
 
@@ -31,18 +32,22 @@ Rules for this tour:
 9. Getting originals out of Apple Photos
 10. Running the scripts yourself
 11. Install and update
+12. Scanning, then stripping an AI attribution label
 
 ## Section 1: what this is
 
-One working skill, `image-transform-tools`. You tell it in plain words which folder of
-images to transform and where the results should go. It has one transformation so far:
-HEIC or HEIF photos, such as iPhone photos, to TIFF files that hold exactly the pixels the
-original decodes to, with the capture date, location, lens data and colour profile kept.
+Two working skills. `image-transform-tools` turns HEIC or HEIF photos, such as iPhone
+photos, into TIFF files that hold exactly the pixels the original decodes to, with the
+capture date, location, lens data and colour profile kept. `ai-attribution-remover`
+scans a file or a folder for AI attribution and writes a new copy only when asked and
+only when Photoshop, Lightroom or Topaz Photo left a mark it clears. Which marks those
+are, and what a scan reports, is in `references/ai-attribution-remover.md` inside that
+skill.
 
-People want this when an editor handles HEIC badly: the picture looks right, then looks
-different when it is reopened or sent to another program. TIFF files do not do that.
-
-It runs on macOS, because it uses the decoder macOS itself uses.
+People want the TIFF when an editor handles HEIC badly: the picture looks right, then
+looks different when it is reopened or sent to another program. TIFF files do not do that.
+That conversion runs on macOS, because it uses the decoder macOS itself uses. The strip
+runs wherever `exiftool` is installed.
 
 ## Section 2: the tools it needs
 
@@ -213,3 +218,24 @@ The plugin is installed from the TechTrip-AI-plugins catalog:
 Update with `/plugin update techtrip-photography@TechTrip-AI-plugins`, then start a new
 session. The README in the plugin repository has the install and update commands for
 Copilot CLI, Cursor, Codex, Gemini CLI and other tools.
+
+## Section 12: scanning, then stripping an AI attribution label
+
+`ai-attribution-remover` starts by scanning. The scan names what it found and writes no
+image. A copy is written only after that, and only when you ask. The classes, what is
+kept, and what a strip cannot reach are in `references/ai-attribution-remover.md`.
+
+**Prompt: type into your AI tool**
+```
+scan <file or folder> for content credentials and an IPTC digital source type
+```
+
+**Shell: run in your terminal**
+```
+bash <skill folder>/scripts/ai-attribution-remover.sh --scan "<source>"
+```
+
+The scan writes nothing. Add `--recursive` for subfolders. When you want copies, choose
+once, for the whole file or folder, which marks to clear. You are not asked again for
+each file. The notes for those choices are in `references/ai-attribution-remover.md`.
+Name a destination that is not the source path.

@@ -12,8 +12,8 @@
     {
       "name": "techtrip-photography",
       "source": "./",
-      "description": "Non-destructive image transformations for photographers. It starts with HEIC to TIFF: iPhone and other HEIC or HEIF photos become TIFF files that hold exactly the pixels the original decodes to, with capture date, location, lens data and colour profile kept, for editors that handle HEIC badly. Works on a whole folder or on the files you tick in a checkbox list, checks the tools it needs before it starts, verifies every output against its source, and can write a report. It never changes or deletes an original and never replaces an existing file. macOS. Includes a guided tour, photo-expert.",
-      "version": "0.1.0",
+      "description": "Non-destructive image tools for photographers. Converts HEIC or HEIF photos to TIFF files that hold exactly the pixels the original decodes to, with capture date, location, lens data and colour profile kept. Writes a new copy of a file or a folder only when Photoshop, Lightroom or Topaz Photo left AI attribution, and keeps camera data, caption, copyright and the photographer credit. Never changes or deletes an original and never replaces an existing file. Includes a guided tour, photo-expert.",
+      "version": "0.2.0",
       "category": "photography"
     }
   ]

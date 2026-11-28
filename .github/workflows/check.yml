@@ -1,5 +1,6 @@
-# The conversion tests run on macOS, where the recipe works. On ubuntu and windows the
-# same check runs everything else and confirms that preflight stops cleanly.
+# The image tests run on macOS, where exiftool is installed and the HEIC recipe works.
+# On ubuntu and windows the same check runs everything else and confirms that a missing
+# tool makes preflight stop cleanly.
 name: check
 # Runs once on a pull request and once when it lands on main. Tags and other branch pushes
 # do not start it; main accepts changes only through a pull request with these jobs green.

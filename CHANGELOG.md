@@ -3,6 +3,24 @@
 All notable changes to `techtrip-photography` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.0] - 2026-11-28
+
+### Added
+- **`ai-attribution-remover`**, a skill that writes a new copy of one image or a folder
+  only when Photoshop, Lightroom or Topaz Photo left AI attribution in it. A file with
+  no such mark is left alone and nothing is written. Originals and sidecars are never
+  modified, and an existing file is never replaced; a taken name gets the next free one.
+  Camera data, caption, copyright and the photographer credit stay. An Adobe Content
+  Credentials cloud copy and a Topaz watermark in the pixels are outside what it removes.
+- **A scan mode** on `ai-attribution-remover`. It runs before any destination is chosen
+  and writes no image. The report counts a Content Credentials record, an IPTC digital
+  source type (naming the value), a mark the remover would clear that Facebook does not
+  read, and a Firefly retouch note that is left in place. A file with no mark is a count.
+- **One choice of what to clear**, asked once for a file or a folder, not again per file.
+  The choice is Content Credentials, a generative IPTC digital source type, or the tool
+  history Facebook does not read. A file that has none of the ticked classes is left
+  with no new file. The Firefly retouch note is not a choice.
+
 ## [0.1.0] - 2026-11-22
 
 First version.
