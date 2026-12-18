@@ -4,6 +4,8 @@
   <img src="img/FellowshipOfTheAgents-Photography.png" alt="techtrip-photography: non-destructive image tools for photographers, from TechTrip AI" width="100%" />
 </p>
 
+**[Install and update](#install-and-update):** [Claude Code](#claude-code) · [GitHub Copilot CLI](#github-copilot-cli) · [Codex](#codex) · [Grok Build](#grok-build) · [Gemini CLI and other tools](#gemini-cli-and-other-tools)
+
 > **HEIC to TIFF is macOS only.** That conversion uses the decoder built into macOS. On
 > Linux and Windows it installs and reports that the conversion is not supported there yet.
 > Reading metadata and stripping AI attribution need `exiftool` and run wherever `exiftool` runs.
@@ -28,9 +30,18 @@ Topaz Photo left AI attribution in a file. Why that mark should come off is in
 | `ai-attribution-remover` | Scan for AI attribution markers in your files, then clear the marks you choose                                                             |
 | `photo-expert` | A skill driven tour of how to use these tools and ask questions                                                                            |
 
-## Install
+## Install and update
 
-**Installation for the Claude Code CLI tool** Type this in Claude Code:
+The plugin is installed from the
+[TechTrip-AI-plugins](https://github.com/TechTripAi/TechTrip-AI-plugins) catalog in Claude
+Code, GitHub Copilot CLI, Codex and Grok Build, and with the skills CLI in Gemini CLI and
+other tools. Install it by one route per tool: Copilot CLI, Codex, Grok Build and Gemini
+CLI all read the shared `~/.agents/skills` folder as well as their own plugins, so a
+second copy there leaves the bare skill name pointing at whichever loaded first.
+
+### Claude Code
+
+Type this in Claude Code:
 
 ```
 /plugin marketplace add TechTripAi/TechTrip-AI-plugins
@@ -41,8 +52,109 @@ Topaz Photo left AI attribution in a file. Why that mark should come off is in
 The first line registers the TechTrip catalog, the second installs the plugin, the third
 starts its tour.
 
-**Command line.** The installs for Copilot CLI, Cursor, Codex and Gemini CLI are typed
-in a terminal. The commands are in [Other AI tools](#other-ai-tools).
+To update:
+
+```
+/plugin marketplace update TechTrip-AI-plugins
+/plugin update techtrip-photography@TechTrip-AI-plugins
+```
+
+Then run `/reload-plugins` or start a new session. To remove it:
+`/plugin uninstall techtrip-photography@TechTrip-AI-plugins`.
+
+### GitHub Copilot CLI
+
+Type these in a terminal:
+
+```
+copilot plugin marketplace add TechTripAi/TechTrip-AI-plugins
+copilot plugin install techtrip-photography@TechTrip-AI-plugins
+```
+
+To update:
+
+```
+copilot plugin marketplace update TechTrip-AI-plugins
+copilot plugin update techtrip-photography
+```
+
+Copilot CLI refreshes a catalog you added yourself only when you run those commands,
+unless you set `autoUpdate: true` on the catalog's entry in your Copilot user settings. To
+remove it: `copilot plugin uninstall techtrip-photography`.
+
+### Codex
+
+Type these in a terminal:
+
+```
+codex plugin marketplace add TechTripAi/TechTrip-AI-plugins
+codex plugin add techtrip-photography@TechTrip-AI-plugins
+```
+
+To update, refresh the catalog and run the add command again. Codex has no separate
+update command; adding a plugin that is already installed installs the version the
+catalog now lists.
+
+```
+codex plugin marketplace upgrade TechTrip-AI-plugins
+codex plugin add techtrip-photography@TechTrip-AI-plugins
+```
+
+To remove it: `codex plugin remove techtrip-photography@TechTrip-AI-plugins`.
+
+### Grok Build
+
+Type these in a terminal:
+
+```
+grok plugin marketplace add TechTripAi/TechTrip-AI-plugins
+grok plugin install techtrip-photography --trust
+```
+
+`--trust` lets the skills load; without it Grok Build shows what it would install and
+stops. To update:
+
+```
+grok plugin marketplace update TechTrip-AI-plugins
+grok plugin update techtrip-photography
+```
+
+To remove it: `grok plugin uninstall techtrip-photography`.
+
+Grok Build also loads the plugins Claude Code has installed on the same machine. If this
+plugin is already installed in Claude Code, it is already in Grok Build; do not install it
+again.
+
+### Gemini CLI and other tools
+
+The four folders under `skills/` are plain Agent Skills, and each worker skill carries
+its own scripts and references, so it works in any tool that reads a skills folder. One
+command installs them for Gemini CLI, Cursor and other tools. Type it in a terminal; it
+needs Node.js:
+
+```
+npx skills add TechTripAi/techtrip-photography -g
+```
+
+It asks which tools to install for. `-g` installs for your user account, into
+`~/.agents/skills`; leave it off to install into the current project only. To update:
+`npx skills update -g`. To remove: `npx skills remove -g`.
+
+Gemini CLI can also install from the repository itself, into `~/.gemini/skills`, which no
+other tool reads:
+
+```
+gemini skills install https://github.com/TechTripAi/techtrip-photography.git --path skills
+```
+
+Add `--scope workspace` to install into the current project only. Requires Gemini CLI
+0.68.0 or later. To update, run the same command again.
+
+Gemini CLI uses its own authentication, which this plugin does not configure. Set it up
+with a Gemini API key on a project that has billing enabled. See
+[Google's API key instructions](https://ai.google.dev/gemini-api/docs/api-key).
+
+### Command-line tools the skills need
 
 The skills require third party command-line tools. Install those in a terminal:
 
@@ -63,7 +175,8 @@ in [Requirements](#requirements).
 
 ## Requirements
 
-These are command-line tools. The install commands are in [Install](#install). The skills
+These are command-line tools. The install commands are in
+[Command-line tools the skills need](#command-line-tools-the-skills-need). The skills
 check for them before they run and print the install command when one is missing.
 
 - **macOS, for HEIC to TIFF.** That conversion decodes with `sips`, which is part of macOS,
@@ -180,51 +293,6 @@ Photoshop, Lightroom, Topaz Photo, Topaz Gigapixel and DxO write a note.
 - **`photo-expert`**: a menu-style tour that hands you the prompts to type and never runs
   anything. Try "give me the photo tour", or `/techtrip-photography:photo-expert`.
 
-## Other AI tools
-
-Type these commands in a terminal.
-
-The four folders under `skills/` are plain Agent Skills, and each worker skill carries
-its own scripts and references, so it works in any tool that reads a skills folder. One
-command installs all four skills for Cursor, Codex, Gemini CLI and other tools:
-
-```
-npx skills add TechTripAi/techtrip-photography -g
-```
-
-It asks which tools to install for. `-g` installs for your user account; leave it off to
-install into the current project only. Requires Node.js. `npx skills update -g` picks up
-later releases.
-
-To install for one tool only:
-
-- **Gemini CLI only.** Gemini CLI installs from the repository itself, into
-  `~/.gemini/skills`, which no other tool reads:
-
-  ```
-  gemini skills install https://github.com/TechTripAi/techtrip-photography.git --path skills
-  ```
-
-  Add `--scope workspace` to install into the current project only. Requires Gemini CLI
-  0.68.0 or later.
-
-- **Cursor only.** Name the tool with `-a`:
-
-  ```
-  npx skills add TechTripAi/techtrip-photography -g -a cursor
-  ```
-
-  With `-g` the skills go to `~/.agents/skills`, a shared folder that other tools also
-  read. To keep them to Cursor in one project, leave `-g` off and run the command in that
-  project.
-
-Gemini CLI uses its own authentication, which this plugin does not configure. Set it up
-with a Gemini API key on a project that has billing enabled. See
-[Google's API key instructions](https://ai.google.dev/gemini-api/docs/api-key).
-
-Do not keep a second copy of a skill in another skills directory; two copies leave the bare
-name pointing at whichever loaded first.
-
 ## What it writes
 
 Only the files you ask for. A conversion writes one `.tif` per photo in the destination
@@ -238,17 +306,6 @@ renamed or removed before the run ends. Scratch files go in the system temp fold
 removed at the end of the run. Nothing is written to the source folder unless you name it
 as the destination, and even then a strip will not use the original's own path. Nothing
 leaves your machine.
-
-## Updating
-
-Update the plugin the way you installed it:
-
-| Installed with | Update with |
-|---|---|
-| Claude Code, from the catalog | `/plugin update techtrip-photography@TechTrip-AI-plugins`, then `/reload-plugins` or a new session |
-| Copilot CLI, from the catalog | `copilot plugin marketplace update`, then `copilot plugin update techtrip-photography` |
-| `npx skills add` (Cursor, Codex, Gemini CLI and others) | `npx skills update -g` |
-| A clone | `git pull` |
 
 ## Developing
 
@@ -269,8 +326,8 @@ claude plugin validate .   # Claude Code's own manifest check
 
 To try a clone in another tool, link its skill folders in place of the `npx` install:
 `gemini skills link /path/to/techtrip-photography/skills` for Gemini CLI (0.68.0 or later),
-or symlink each folder under `skills/` into the tool's skills directory, such as
-`~/.cursor/skills/`.
+or symlink each folder under `skills/` into the shared skills directory,
+`~/.agents/skills/`.
 
 Maintainer conventions, including how to add a transformation, are in `docs/conventions.md`;
 decisions about this repository are in `docs/decisions/`.

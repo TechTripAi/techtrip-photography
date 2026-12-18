@@ -19,7 +19,7 @@ skills and agents are added beside them over time.
 One tree carries an Agent Plugins 1.0.0 manifest at `plugin.json`, a Claude Code manifest at
 `.claude-plugin/plugin.json`, and plain `skills/<name>/SKILL.md` folders (Agent Skills
 format). Version 0.2.1; listed in the TechTrip catalog as `techtrip-photography`,
-category `photography`. Users install it from there (README "Install").
+category `photography`. Users install it from there (README "Install and update").
 
 Install a checkout for development (it loads in place):
 ```
