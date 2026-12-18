@@ -1,7 +1,6 @@
 ---
 name: ai-attribution-remover
 description: "Scan one image or a folder for AI attribution before anything is written, and write a new copy only when asked and only when Photoshop, Lightroom or Topaz Photo left a mark. The scan counts a Content Credentials record, an IPTC digital source type, a mark Facebook does not read, and a Firefly retouch note that stays. A file with no mark is a count, not a new file. You choose once, for the whole file or folder, which of the removable marks to clear. Never changes or deletes an original and never replaces an existing file. Use it to scan for content credentials, or to strip the AI label from a file or a folder. Triggers on: scan for content credentials, does this have an AI label, check these photos before I strip, strip the AI label, remove content credentials, this says edited with generative AI."
-argument-hint: "[<file or folder>] [<destination>]"
 ---
 
 # ai-attribution-remover
