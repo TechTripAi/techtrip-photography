@@ -11,13 +11,14 @@ domain, holding photography skills flat under `skills/`. It has
 files (first recipe: HEIC or HEIF to TIFF with no further loss),
 `ai-attribution-remover`, which scans a file or a folder for AI attribution and writes a
 new copy only when asked, for the marks chosen once for that file or folder, and only when
-Photoshop, Lightroom or Topaz Photo left one of those marks, and `photo-expert`, the
-tour, which teaches how to use them. Further photography skills and agents are added
-beside them over time.
+Photoshop, Lightroom or Topaz Photo left one of those marks, `image-metadata`, which reads
+the metadata set on one file or a folder and says whether Facebook or Instagram would flag
+it, and `photo-expert`, the tour, which teaches how to use them. Further photography
+skills and agents are added beside them over time.
 
 One tree carries an Agent Plugins 1.0.0 manifest at `plugin.json`, a Claude Code manifest at
 `.claude-plugin/plugin.json`, and plain `skills/<name>/SKILL.md` folders (Agent Skills
-format). Version 0.2.0; listed in the TechTrip catalog as `techtrip-photography`,
+format). Version 0.2.1; listed in the TechTrip catalog as `techtrip-photography`,
 category `photography`. Users install it from there (README "Install").
 
 Install a checkout for development (it loads in place):
@@ -38,11 +39,20 @@ claude plugin install techtrip-photography@techtrip-photography
 - **Scripts do the work; the skill does the judgment.** Which folders, whole folder or a
   selection, whether a dry run is worth showing, and how to tell the user what happened are
   the skill's. Decoding, writing, verifying and the safety rules are the scripts'.
-- **Preflight advises, never installs.** It names the install command and stops.
+- **Preflight advises, never installs.** It names the install command and stops. No
+  skill runs it as a step of its own: each script that needs a tool runs it quietly when
+  it starts (`list.sh`, the recipe, the remover, the reporter), so a missing tool stops
+  the run with exit 3 before a window opens or a file is written. Run by hand, it is the
+  answer to "is this machine ready".
 - **Selection is by ticking.** `pick.sh` opens a macOS window with one checkbox per source,
   sorted by name, and prints the ticked numbers for `--select`. The window belongs to the
   operating system, not to an AI tool, so it works from any of them. Where no window can
   be opened it exits 5 and the skill falls back to `list.sh` and typed numbers.
+- **The marks to clear are ticked too.** `pick-marks.sh` scans the source and opens a
+  window with one checkbox for each class the scan found and the remover clears. It
+  prints the ticked classes for `--only`, and the remover refuses a write that has no
+  `--only`. So which marks come off is never an agent's reading of a chat answer and is
+  never a default. The skill runs it on every run that writes copies.
 - **Questions first, every run.** The skill shows source, destination, whole folder or
   individual files, subfolders and a report in one message, with proposed answers, and
   waits, before any window opens and before anything is written. It does this on every
@@ -71,8 +81,19 @@ claude plugin install techtrip-photography@techtrip-photography
   - `SKILL.md`: when to run it, the questions, and the safety rules.
   - `references/ai-attribution-remover.md`: which marks count, what is removed, what is
     kept, and what a strip cannot reach.
-  - `scripts/`: `preflight.sh`, `ai-attribution-remover.sh`, `lib/common.sh`, and
-    `exiftool-dcterms.config` so `dcterms:provenance` can be deleted.
+  - `scripts/`: `preflight.sh`, `ai-attribution-remover.sh`, `pick-marks.sh` (the
+    checkbox window for which marks to clear), `lib/common.sh`,
+    `lib/classify.awk` (what counts as a mark), and `exiftool-dcterms.config` so
+    `dcterms:provenance` can be deleted.
+  - `evals/evals.json`: test prompts for skill-creator runs.
+- `skills/image-metadata/` is self-contained, same as the other worker skills:
+  - `SKILL.md`: when to run it, the questions, and that a file is on screen only.
+  - `references/image-metadata.md`: what is printed, what Facebook and Instagram read,
+    and the options.
+  - `references/social-ai-labels.md`: how platforms decide to label a photo, and which
+    edits write the note.
+  - `scripts/`: `preflight.sh`, `image-metadata.sh`, `lib/common.sh`, and
+    `lib/classify.awk` (what counts as a mark).
   - `evals/evals.json`: test prompts for skill-creator runs.
 - `skills/photo-expert/SKILL.md`: the tour. Teaches, never executes, never restates a
   reference.
@@ -134,9 +155,49 @@ claude plugin install techtrip-photography@techtrip-photography
   tools cut a blocking call off after a couple of minutes. It sends no progress messages:
   with no window it says so, waits, and gives the final result. It never restarts a run
   the user stopped.
+- `ai-attribution-remover` and `image-metadata` read a file the same way: `exiftool -a
+  -G1 -s` writes a dump of the set tags, and `lib/classify.awk` reads that dump in one
+  pass and prints `key=value` lines (a Content Credentials record, whether it names a
+  generative source or tool, the IPTC digital source type, the other marks, and
+  exiftool's error when the file could not be read). Each skill carries its own copy of
+  that file and `check.sh` fails when the copies differ, so a file cannot be a mark in
+  one skill and clean in the other. Inside a Content Credentials record a tool name
+  counts only in a field that says what made the picture (the actions, the software
+  agent, the claim generator, the digital source type), never in a title or caption.
+- The classifier reports; each skill decides. It keeps the three source types the IPTC
+  and C2PA standards class as generative AI (`dst_ai`, `c2pa_ai`) apart from
+  `algorithmicMedia` and `algorithmicallyEnhanced` (`dst_alg`, `c2pa_alg`) and from a
+  record that only names Topaz (`c2pa_topaz`). `image-metadata` says `yes` for the first
+  group alone and prints the rest as `unconfirmed`, because nothing published ties them
+  to a Facebook or Instagram label. `ai-attribution-remover` clears all of them. The
+  evidence for that line is in `skills/image-metadata/references/social-ai-labels.md`;
+  change the rule and that page together.
+- A scan ends with `clearable: c2pa N, iptc N, history N`, the files a write would copy
+  for each class, counted the way `one_file` decides (the image or its sidecar carries
+  the class). `pick-marks.sh` runs the scan, reads that one line and offers the classes
+  above zero, so the window and a write cannot disagree about what a class is. Setting
+  `AI_ATTRIBUTION_PICK_TEST=iptc,history` builds the window, ticks those classes if they
+  are offered and returns without showing it; the tests use that. `--list` prints the
+  offered classes and opens nothing.
+- Both of those scripts set `LC_ALL=C`. Metadata is bytes and is not always valid UTF-8,
+  and in a UTF-8 locale `awk`, `sed` and `tr` stop on a byte such as a Latin-1 copyright
+  sign. Parse a dump with `awk` in one pass, never with a process per line.
+- A file `exiftool` cannot read is never reported as clean: `image-metadata` prints
+  `facebook-instagram: unknown`, a scan counts it as `unread`, a strip run reports it
+  `failed`, and each of those exits 1.
+- `image-metadata` has two sizes. `--detail full`, the default, is every set tag.
+  `--detail small` is the verdict and the tags under five headings (ai, copyright,
+  camera, shot, location), each tag once, with a `not set:` line for the headings that
+  have none. `--report-detail` sizes the markdown file apart from the screen. The skill
+  shows what the script printed at the size chosen and never trims it.
+- `image-metadata` prints each file as soon as it has been read, so a long folder shows
+  progress and a run that is cut short keeps what it finished. Its markdown report is the
+  same lines laid out as markdown: a heading for each file, the verdict as a list, the
+  tags in a fenced block.
 - Exit codes are the same across scripts: 0 done, 1 something failed or there was nothing
-  to do, 2 usage, 3 a tool is missing, 4 operating system not supported. `pick.sh` adds 5,
-  no window can be opened here, and 6, cancelled or nothing ticked.
+  to do, 2 usage, 3 a tool is missing, 4 operating system not supported. `pick.sh` and
+  `pick-marks.sh` add 5, no window can be opened here, and 6, cancelled or nothing
+  ticked.
 
 ## Exercising a script change
 
@@ -168,11 +229,14 @@ Never test against a folder of real photographs that has no backup.
   description carries "tour" and "how do I use" (the catalog's `docs/packaging.md`).
 - `description` is at most 1024 characters (Copilot CLI silently skips longer skills).
 - SKILL.md frontmatter uses only Agent Skills spec keys plus the Claude Code extensions
-  `argument-hint` and `disable-model-invocation`. Both skills stay model-invocable: plain
-  language such as "convert these HEIC files" must reach `image-transform-tools`.
+  `argument-hint` and `disable-model-invocation`. The worker skills stay model-invocable:
+  plain language such as "convert these HEIC files" must reach `image-transform-tools`,
+  and "show me the exif" must reach `image-metadata`.
 - Skill text names no tool of any one harness. Where a harness feature could help (a
   multiple-choice picker), the text says "if your tool has one".
 - Every script and reference a SKILL.md names exists.
+- Every copy of `lib/classify.awk` under `skills/` is the same file. Change one, then
+  copy it over the others.
 - A recipe is described once, in its reference file. `SKILL.md` and `photo-expert` point
   there.
 - `version` and `description` agree between `plugin.json` and `.claude-plugin/plugin.json`,

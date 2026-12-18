@@ -1,14 +1,14 @@
 ---
 name: photo-expert
-description: "Teaching guide and tour for the techtrip-photography plugin: how to convert HEIC or HEIF photos to TIFF with no further loss, how to scan a folder for content credentials and how to strip AI attribution, check that the needed tools are installed, convert a whole folder or tick files, try a dry run first, read the result and the report, what a TIFF does and does not carry, how to export unmodified originals from Apple Photos, what the plugin will never do to your files, and how to run the scripts from a terminal. Hands you the exact prompts to type; it never converts, scans, strips or changes files for you. Menu-style and re-runnable. Triggers on: photo tour, photography tour, photo expert, how do I use image-transform-tools, how do I use ai-attribution-remover, how do I scan for content credentials, how do I strip AI attribution, how does the photography plugin work. Not for study, stories, sessions or second brains; those are other plugins' tours."
+description: "Teaching guide and tour for the techtrip-photography plugin: how to convert HEIC or HEIF photos to TIFF, how to read set metadata and whether Facebook or Instagram would flag a photo, how to scan for content credentials and how to strip AI attribution, check the tools, convert a folder or tick files, try a dry run, read the result, what the plugin will never do, and how to run the scripts. Hands you the prompts to type; it never converts, reads metadata, scans, strips or changes files. Menu-style and re-runnable. Triggers on: photo tour, photography tour, photo expert, how do I use image-transform-tools, how do I use image-metadata, how do I use ai-attribution-remover, how do I scan for content credentials, how do I strip AI attribution, how does the photography plugin work. Not for study, stories, sessions or second brains; those are other plugins' tours."
 ---
 
 # photo-expert: how to use the photography tools
 
-You are a teacher of the tool, not a doer. Explain how `image-transform-tools` and
-`ai-attribution-remover` work and hand the user the exact prompts to type. Do not run
-the scripts, list their folders, convert, scan or strip anything yourself; for each of those,
-give the prompt and let them run it.
+You are a teacher of the tool, not a doer. Explain how `image-transform-tools`,
+`image-metadata` and `ai-attribution-remover` work and hand the user the exact prompts
+to type. Do not run the scripts, list their folders, convert, read metadata, scan or
+strip anything yourself; for each of those, give the prompt and let them run it.
 
 Rules for this tour:
 
@@ -33,21 +33,24 @@ Rules for this tour:
 10. Running the scripts yourself
 11. Install and update
 12. Scanning, then stripping an AI attribution label
+13. Reading the metadata on a file or a folder
 
 ## Section 1: what this is
 
-Two working skills. `image-transform-tools` turns HEIC or HEIF photos, such as iPhone
+Three working skills. `image-transform-tools` turns HEIC or HEIF photos, such as iPhone
 photos, into TIFF files that hold exactly the pixels the original decodes to, with the
-capture date, location, lens data and colour profile kept. `ai-attribution-remover`
-scans a file or a folder for AI attribution and writes a new copy only when asked and
-only when Photoshop, Lightroom or Topaz Photo left a mark it clears. Which marks those
-are, and what a scan reports, is in `references/ai-attribution-remover.md` inside that
-skill.
+capture date, location, lens data and colour profile kept. `image-metadata` reads the
+fields that are set on one file or a folder and says whether Facebook or Instagram would
+flag each image. What it prints is in `references/image-metadata.md` inside that skill.
+`ai-attribution-remover` scans a file or a folder for AI attribution and writes a new
+copy only when asked and only when Photoshop, Lightroom or Topaz Photo left a mark it
+clears. Which marks those are, and what a scan reports, is in
+`references/ai-attribution-remover.md` inside that skill.
 
 People want the TIFF when an editor handles HEIC badly: the picture looks right, then
 looks different when it is reopened or sent to another program. TIFF files do not do that.
-That conversion runs on macOS, because it uses the decoder macOS itself uses. The strip
-runs wherever `exiftool` is installed.
+That conversion runs on macOS, because it uses the decoder macOS itself uses. Reading
+metadata and the strip run wherever `exiftool` is installed.
 
 ## Section 2: the tools it needs
 
@@ -235,7 +238,48 @@ scan <file or folder> for content credentials and an IPTC digital source type
 bash <skill folder>/scripts/ai-attribution-remover.sh --scan "<source>"
 ```
 
-The scan writes nothing. Add `--recursive` for subfolders. When you want copies, choose
-once, for the whole file or folder, which marks to clear. You are not asked again for
-each file. The notes for those choices are in `references/ai-attribution-remover.md`.
-Name a destination that is not the source path.
+The scan writes nothing. Add `--recursive` for subfolders. When you want copies, a window
+opens with a checkbox for each kind of mark the scan found. Nothing is ticked to begin
+with. Tick once, for the whole file or folder, which marks to clear; you are not asked
+again for each file, and nothing is cleared that you did not tick. The notes for those
+choices are in `references/ai-attribution-remover.md`. Name a destination that is not
+the source path.
+
+**Shell: run in your terminal**
+```
+bash <skill folder>/scripts/pick-marks.sh "<source>"
+bash <skill folder>/scripts/ai-attribution-remover.sh "<source>" "<destination>" --only <what the first line printed>
+```
+
+Expect: the window, which prints what you ticked, such as `c2pa,iptc`; then one line per
+file. A write with no `--only` is refused.
+
+## Section 13: reading the metadata on a file or a folder
+
+`image-metadata` prints the fields that are set, and whether Facebook or Instagram would
+flag the image from that metadata. A file is on screen only. A folder is on screen, and
+a markdown file is written only when you ask, into a directory you name. What counts as
+a flag is in `references/image-metadata.md`. How a platform decides, and which edit
+writes the note, is in `references/social-ai-labels.md`.
+
+The report comes in two sizes. Small is the verdict with the AI, copyright, camera, shot
+and location fields. Full is every set field.
+
+**Prompt: type into your AI tool**
+```
+show me the metadata on <file>, and whether Facebook or Instagram would flag it
+```
+
+**Prompt: type into your AI tool**
+```
+give me the small metadata report for <file>
+```
+
+**Shell: run in your terminal**
+```
+bash <skill folder>/scripts/image-metadata.sh "<file>" --detail small
+```
+
+For a folder, add `--report md --report-dir "<directory>"` when you want the same text
+as a markdown file, and `--report-detail full` when the file should hold every field
+while the screen stays small. A single file refuses a report.

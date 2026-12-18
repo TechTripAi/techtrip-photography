@@ -17,11 +17,15 @@ or `<name>.xmp`, when one is there. Any one of these is a hit:
 - `AISystemUsed` or `AIPromptInformation`.
 - `dcterms:provenance`, the pointer to a Content Credentials record stored elsewhere.
 - A C2PA manifest (the JUMBF store: a JPEG APP11 segment, a PNG `caBX` chunk, a TIFF or
-  DNG box, a HEIC or AVIF `c2pa` box) whose text names one of those source types, Firefly,
-  Topaz, Adobe Remove Object, or "Uses GenAI". A camera capture manifest with none of
-  those is not a hit.
+  DNG box, a HEIC or AVIF `c2pa` box) that names one of those source types, Firefly,
+  Topaz, Adobe Remove Object, or "Uses GenAI" in a field that says what made or changed
+  the picture: the actions, the software agent, the claim generator or the digital
+  source type. A camera capture manifest with none of those is not a hit, and neither
+  is one whose title or caption merely contains such a word.
 - `CreatorTool`, EXIF Software or `HistorySoftwareAgent` naming Topaz Photo or Topaz
-  Gigapixel. That is the trail on exports from before Topaz Photo 1.7. "Adobe Photoshop"
+  Gigapixel. Topaz Photo 1.8.2 still writes those names, beside the generative IPTC
+  digital source type above. A later Lightroom export keeps the source type, writes its
+  own name into Software and Creator Tool, and can leave Topaz in the history list. "Adobe Photoshop"
   or "Adobe Lightroom" alone is not a hit.
 
 ## What is removed, and only from the new file
@@ -52,12 +56,15 @@ only in the sidecar is kept out of the new file by writing the image without tha
 
 ## Scan
 
-A scan reads the same files and writes no image. It prints five counts, then one line for
-each mark. A file with no mark is only in the clean count, and its path is not printed.
+A scan reads the same files and writes no image. It prints six counts, then one line for
+each mark, then a `clearable:` line. A file with no mark is only in the clean count, and
+its path is not printed.
 
 - `content-credentials` is a C2PA record in the file. `ai` means the manifest names a
-  generative source type, Firefly, Topaz, Adobe Remove Object or "Uses GenAI". `other`
-  means a record is there and names none of those. Facebook and Instagram read this.
+  generative source type, Firefly, Topaz, Adobe Remove Object or "Uses GenAI" in a field
+  that says what made or changed the picture. `other` means a record is there and names
+  none of those there. Facebook and Instagram read the record for a statement of
+  generative AI; `image-metadata` says which records carry one. Facebook and Instagram read this.
 - `iptc-digital-source-type` is the IPTC value as stored, including `digitalCapture` and
   `humanEdits`. Facebook and Instagram read this field. The remover writes a copy only
   for the generative values under "When a file is a hit".
@@ -66,8 +73,16 @@ each mark. A file with no mark is only in the clean count, and its path is not p
   read these.
 - `noted` is Lightroom's retouch fill method set to Firefly. It is reported and left in
   place. On its own it does not make the remover write a copy.
+- `unread` is a file `exiftool` could not read, such as an empty or damaged file. Its
+  line gives the reason. It is not counted as clean, because nothing was learned about
+  it, and a scan that has one exits 1. A strip run reports the same file as `failed`.
 
 A mark found only in a sidecar ends the line with `sidecar`. The sidecar is not modified.
+
+The `clearable:` line, such as `clearable: c2pa 8, iptc 30, history 30`, counts the files
+a write would copy for each class under "What you can choose". A class at zero is not
+offered. A `digitalCapture` source type and a Content Credentials record the scan calls
+`other` are in the counts above and not in this line.
 
 A scan has no destination. A report file is written only when both `--report` and
 `--report-dir` are given, and it goes in that directory. The scan does not create any
@@ -76,8 +91,12 @@ other directory.
 ## What you can choose
 
 The choice is once for the whole run, one file or a folder. It is not asked again for
-each file. Nothing is pre-ticked. A file is copied only when it carries a class that was
-ticked. The classes are the ones in the scan that the remover can clear:
+each file. It is made in a window: `pick-marks.sh` scans the source and shows one
+checkbox for each class whose `clearable:` count is above zero, with that count. Nothing
+is pre-ticked. It prints the ticked classes on one line, which is what `--only` takes.
+The window is the same whichever AI tool or terminal started it, so the choice does not
+depend on how a question was worded. A file is copied only when it carries a class that
+was ticked. The classes are the ones in the scan that the remover can clear:
 
 - `c2pa`, Content Credentials whose scan line says `ai`. The whole local record is
   removed. A record the scan calls `other` is left. Adobe's cloud copy is not in the
@@ -88,8 +107,14 @@ ticked. The classes are the ones in the scan that the remover can clear:
   AI-system tag. Clearing the Topaz name also clears the creator-tool, history and
   software fields.
 
-The Firefly retouch note is reported by the scan and is not a choice. Omit `--only` and
-every class the remover knows is cleared. `--only` is not used with `--scan`.
+The Firefly retouch note is reported by the scan and is not a choice. A write and a dry
+run need `--only`: with no class named the script writes nothing and exits 2, so marks
+are never cleared by default. To clear everything, name all three. `--only` is not used
+with `--scan`.
+
+Where no window can be opened, `pick-marks.sh` prints the offered classes, one per line,
+and exits 5; the answer is then typed. `--list` prints the same lines on purpose and
+opens nothing.
 
 ## Output names
 
@@ -103,14 +128,19 @@ replaced.
 
 ```
 ai-attribution-remover.sh --scan <source> [--recursive] [--report md|csv] [--report-dir <dir>]
-ai-attribution-remover.sh <source> <dest> [--recursive] [--dry-run] [--only c2pa,iptc,history] [--report md|csv] [--report-dir <dir>]
+ai-attribution-remover.sh <source> <dest> --only c2pa,iptc,history [--recursive] [--dry-run] [--report md|csv] [--report-dir <dir>]
+pick-marks.sh <source> [--recursive] [--list]
 ```
 
 `--scan` prints the counts and the marks and writes no image. `--recursive` reads
-subfolders and skips dot folders. `--dry-run` prints `would-strip` or `skipped-clean` and
-writes nothing; it is not used with `--scan`. `--only` limits a write to the named
-classes. Image types read from a folder are JPEG,
+subfolders and skips dot folders inside the source. The source itself is read whatever
+its name. `--dry-run` prints `would-strip` or `skipped-clean` and
+writes nothing; it is not used with `--scan`. `--only` is required for a write and names
+the classes to clear. Image types read from a folder are JPEG,
 PNG, TIFF, HEIC, HEIF, WebP, AVIF and DNG. A single file is whatever `exiftool` can read.
 
-Exit codes: 0 done, 1 a file failed or there was no image, 2 usage (including a destination
-that is the source), 3 `exiftool` is missing.
+Exit codes: 0 done, 1 a file failed or could not be read, or there was no image, 2 usage
+(including a destination that is the source, and a write with no `--only`), 3 `exiftool`
+is missing. `pick-marks.sh` uses the same codes, with 1 also for a source that has
+nothing to clear, and adds 5, no window can be opened here, and 6, cancelled or nothing
+ticked.

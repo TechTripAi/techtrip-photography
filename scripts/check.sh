@@ -85,6 +85,16 @@ hits="$(code_lines '(^|[;&|[:space:]])cp[[:space:]]')"
 hits="$(code_lines '(^|[;&|[:space:]])rm[[:space:]]' | grep -vE 'rm -f "\$(_f|raw|bmp_a|PART|LOCK)"( "\$bmp_b")?[[:space:]]*(;|$|&&)' || true)"
 [ -z "$hits" ] && ok "rm is used only on the run's own temp files" || { fail "rm on something other than a known temp file:"; printf '%s\n' "$hits" | sed 's/^/      /'; }
 
+# 2c2. the skills that read AI attribution share one set of rules: every copy of
+#      lib/classify.awk is the same file, and it parses.
+first_awk=""
+for c in skills/*/scripts/lib/classify.awk; do
+    [ -f "$c" ] || continue
+    if awk -f "$c" /dev/null >/dev/null 2>&1; then ok "syntax $c"; else fail "syntax $c"; fi
+    if [ -z "$first_awk" ]; then first_awk="$c"; continue; fi
+    if cmp -s "$first_awk" "$c"; then ok "$c is the same as $first_awk"; else fail "$c differs from $first_awk; the skills must agree on what a mark is"; fi
+done
+
 # 2d. Agent Skills spec conformance (reference validator), claude-only keys stripped.
 #     Stripped copies go under a fresh mktemp directory that the OS temp cleaner owns;
 #     nothing here deletes anything.

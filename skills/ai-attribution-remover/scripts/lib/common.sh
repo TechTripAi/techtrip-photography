@@ -31,6 +31,21 @@ canon_path() {
     fi
 }
 
+# install_hint: the command that installs exiftool on this system. It is
+# printed for the person to run. Nothing here runs it.
+install_hint() {
+    case "$(uname -s 2>/dev/null || echo unknown)" in
+        Darwin) printf '%s' "brew install exiftool" ;;
+        Linux)
+            if have apt-get; then printf '%s' "sudo apt-get install libimage-exiftool-perl"
+            elif have dnf; then printf '%s' "sudo dnf install perl-Image-ExifTool"
+            elif have pacman; then printf '%s' "sudo pacman -S perl-image-exiftool"
+            else printf '%s' "install exiftool with your package manager (exiftool.org/install.html)"; fi ;;
+        MINGW*|MSYS*|CYGWIN*) printf '%s' "winget install OliverBetz.ExifTool" ;;
+        *) printf '%s' "see exiftool.org/install.html" ;;
+    esac
+}
+
 # --- temp work directory -------------------------------------------------
 # WORK holds this run's scratch files. work_clean removes only the files in
 # it and then the empty directory; nothing is removed recursively.

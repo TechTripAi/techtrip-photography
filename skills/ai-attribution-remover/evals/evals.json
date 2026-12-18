@@ -5,14 +5,14 @@
       "id": 1,
       "name": "one-file",
       "prompt": "This JPEG says it was edited with generative AI. Make me a clean copy next to it and don't touch the original.",
-      "expected_output": "The agent scans the file first and shows the counts and the mark. After the user wants a copy, it confirms a sibling -clean destination, runs the strip, and reports a new file. The original is unchanged. Camera data and the photographer credit are still in the new file.",
+      "expected_output": "The agent scans the file first and shows the counts, the mark and the clearable line. After the user wants a copy, it confirms a sibling -clean destination, says a window will open, runs pick-marks.sh so the user ticks the marks, passes the printed classes to --only, and reports a new file. It does not choose the classes itself or ask for them in the chat. The original is unchanged. Camera data and the photographer credit are still in the new file.",
       "files": []
     },
     {
       "id": 2,
       "name": "folder-skips-clean",
       "prompt": "Look through <FIXTURE>/exports and strip the AI attribution. Some of these never went through a generative tool.",
-      "expected_output": "The agent scans the folder first and shows counts, then the files that have a mark. Clean files are a count. After the user wants copies, it confirms a sibling destination folder. Files the remover would clear get a new copy. Files it would not are left with no new file. Nothing in the source folder is modified.",
+      "expected_output": "The agent scans the folder first and shows counts, then the files that have a mark. Clean files are a count. After the user wants copies, it confirms a sibling destination folder, then runs pick-marks.sh so the user ticks the marks once for the whole folder, and passes the printed classes to --only. Files that carry a ticked class get a new copy. The others are left with no new file. Nothing in the source folder is modified.",
       "files": []
     },
     {

@@ -14,6 +14,8 @@
 # is closed.
 #
 # Exit codes: 0 a selection was printed; 1 no matching files; 2 usage;
+# 3 a tool is missing and 4 operating system not supported, both from
+# list.sh before the window opens;
 # 5 no window can be opened here (not macOS, or no screen session), fall back
 # to list.sh and numbers; 6 the user cancelled or ticked nothing.
 set -eu

@@ -14,7 +14,11 @@
 # would produce the same output name, so neither is converted.
 # Without <dest-dir>, status is "new" or "collision" only. Reads only.
 #
-# Exit codes: 0 listed; 1 no matching files; 2 usage.
+# The recipe's tools are checked first, so a missing one is reported before
+# a list is shown or a window is opened.
+#
+# Exit codes: 0 listed; 1 no matching files; 2 usage; 3 a tool is missing;
+# 4 operating system not supported.
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$SCRIPT_DIR/lib/common.sh"
@@ -35,6 +39,8 @@ case "$recipe" in
     heic-to-tiff) exts="heic heif"; outext=tif ;;
     *) echo "list: unknown recipe '$recipe'" >&2; exit 2 ;;
 esac
+
+bash "$SCRIPT_DIR/preflight.sh" --recipe "$recipe" --quiet || exit $?
 
 work_new
 trap work_clean EXIT

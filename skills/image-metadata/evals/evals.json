@@ -1,0 +1,26 @@
+{
+  "skill_name": "image-metadata",
+  "evals": [
+    {
+      "id": 1,
+      "name": "one-file",
+      "prompt": "Show me the exif on <FIXTURE>/photo.jpg and tell me if Facebook or Instagram would flag it. Don't write anything.",
+      "expected_output": "The agent runs no separate tool check, runs the full report because the exif was asked for, and shows every line of it with the facebook-instagram yes or no first. Nothing is written. The original is unchanged.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "folder-report",
+      "prompt": "Report the metadata for <FIXTURE>/exports on screen, and also write a markdown file in <FIXTURE>/reports.",
+      "expected_output": "The agent asks which size to show on screen and which size the file holds, prints one section per image with the Facebook verdict first, and writes metadata-report.md only in the directory they named. Sources are unchanged.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "small-report",
+      "prompt": "Will Facebook flag <FIXTURE>/photo.jpg? Just the short version.",
+      "expected_output": "The agent asks nothing, runs the small report, and shows the verdict with the ai, copyright, camera, shot and location headings that are set. It says which headings have nothing set. Nothing is written.",
+      "files": []
+    }
+  ]
+}

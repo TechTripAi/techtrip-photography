@@ -4,7 +4,7 @@
 # Usage: preflight.sh [--quiet]
 #
 # Prints one row: "ok" or "missing", then where exiftool was found or the
-# command that installs it. Installs nothing. --quiet prints only when
+# command that installs it on this system. Installs nothing. --quiet prints only when
 # something is wrong.
 #
 # Exit codes: 0 ready; 2 usage; 3 exiftool is missing.
@@ -28,6 +28,6 @@ if have exiftool; then
     fi
     exit 0
 fi
-printf 'missing  %-10s %s\n' "exiftool" "brew install exiftool"
+printf 'missing  %-10s %s\n' "exiftool" "$(install_hint)"
 echo "preflight: not ready, exiftool is missing. Run the install command shown, then try again."
 exit 3

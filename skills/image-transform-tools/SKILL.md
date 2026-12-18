@@ -40,14 +40,19 @@ One recipe for now. When the user asks for a transformation that is not listed, 
 not available yet rather than improvising one with other tools: a hand-rolled conversion
 would not carry the guarantees above.
 
-## 1. Check the tools
+## 1. No tool check of your own
 
-Run `bash <scripts>/preflight.sh`. It lists each requirement as `ok` or `missing`.
+Do not check the machine before a run. `list.sh`, `pick.sh` and the recipe each look for
+their tools when they start, before a window opens and before anything is written, so a
+separate check is one more step for nothing. A dry run is the one call that does not
+check, because it writes nothing.
 
-- Exit 0: ready.
-- Exit 3: a tool is missing. Show the user the install command it printed and stop. Do not
-  install anything yourself; what goes on their machine is their decision.
-- Exit 4: the recipe needs macOS and this is not macOS. Say so and stop.
+- Exit 3 from a script: a tool is missing. Show the user the install command it printed and
+  stop. Do not install anything yourself; what goes on their machine is their decision.
+- Exit 4 from a script: the recipe needs macOS and this is not macOS. Say so and stop.
+
+Run `bash <scripts>/preflight.sh` only when they ask whether this machine is ready. It
+lists each requirement as `ok` or `missing`.
 
 ## 2. Ask everything first, every run
 

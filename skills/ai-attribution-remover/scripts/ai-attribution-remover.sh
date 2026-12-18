@@ -17,9 +17,11 @@
 #   --dry-run            say what would happen; write nothing. Not used with
 #                        --scan.
 #   --only <list>        comma-separated classes to clear: c2pa, iptc,
-#                        history. One choice for the whole run. Omit it to
-#                        clear every class the remover knows. Not used with
-#                        --scan.
+#                        history. One choice for the whole run. Required for
+#                        a write and for a dry run: with no choice named,
+#                        nothing is cleared and the run is refused. Not used
+#                        with --scan. pick-marks.sh prints the list the user
+#                        ticked.
 #   --report <md|csv>    also write a report file
 #   --report-dir <dir>   where the report goes (default, when writing images:
 #                        the destination folder, or the new file's folder).
@@ -38,21 +40,28 @@
 # an existing file; remove anything but temp files this run made; install
 # anything; send anything off the machine.
 #
-# Exit codes: 0 done, nothing failed; 1 at least one file failed, or no
-# images; 2 usage, including a destination that is the source; 3 exiftool
-# is missing.
+# A file exiftool cannot read is never called clean: a scan counts it as
+# unread, and a strip run reports it as failed.
+#
+# Exit codes: 0 done, nothing failed; 1 at least one file failed or could
+# not be read, or no images; 2 usage, including a destination that is the
+# source and a write with no --only; 3 exiftool is missing.
 set -eu
+# Metadata is bytes, and not always valid UTF-8: a Latin-1 copyright sign in
+# an EXIF field is common. In a UTF-8 locale awk, sed and tr stop on such a
+# byte, so everything here runs in the C locale.
+LC_ALL=C; export LC_ALL
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$SCRIPT_DIR/lib/common.sh"
 
 usage() {
     echo "usage: ai-attribution-remover.sh --scan <source> [--recursive] [--report md|csv] [--report-dir <dir>]" >&2
-    echo "       ai-attribution-remover.sh <source> <dest> [--recursive] [--dry-run] [--only c2pa,iptc,history] [--report md|csv] [--report-dir <dir>]" >&2
+    echo "       ai-attribution-remover.sh <source> <dest> --only c2pa,iptc,history [--recursive] [--dry-run] [--report md|csv] [--report-dir <dir>]" >&2
     exit 2
 }
 
 src=""; dest=""; depth=top; dry=0; report=""; report_dir=""; scan=0; only=""
-only_c2pa=1; only_iptc=1; only_history=1
+only_c2pa=0; only_iptc=0; only_history=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --scan)       scan=1; shift ;;
@@ -66,7 +75,6 @@ while [ $# -gt 0 ]; do
     esac
 done
 if [ -n "$only" ]; then
-    only_c2pa=0; only_iptc=0; only_history=0
     rest="$only"
     while [ -n "$rest" ]; do
         case "$rest" in
@@ -93,6 +101,11 @@ if [ "$scan" = 1 ]; then
     fi
 else
     [ -n "$src" ] && [ -n "$dest" ] || usage
+    # Which marks to clear is the user's choice, so there is no default set.
+    if [ -z "$only" ]; then
+        echo "ai-attribution-remover: no marks were chosen; name them with --only (c2pa, iptc, history). Nothing was written." >&2
+        exit 2
+    fi
 fi
 case "$report" in ""|md|csv) ;; *) usage ;; esac
 [ -e "$src" ] || { echo "ai-attribution-remover: not found: $src" >&2; exit 2; }
@@ -125,68 +138,39 @@ bash "$SCRIPT_DIR/preflight.sh" --quiet || exit $?
 
 # --- what counts as a hit ------------------------------------------------
 # Flags set by classify: image tags decide what is deleted; a sidecar hit
-# only decides that a new file is written.
+# only decides that a new file is written. The rules are in
+# lib/classify.awk, which image-metadata carries too, so the two skills
+# agree on what a mark is.
 HIT_DST=0; HIT_AI=0; HIT_PROV=0; HIT_C2PA=0; HIT_TOPAZ=0
 
-# Match on a lowercased copy. The IPTC terms camel-case the word after
-# "trained" (AlgorithmicMedia), so a case-sensitive substring misses them.
-lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
-is_ai_source() {
-    case "$(lower "$1")" in
-        *compositesynthetic*|*algorithmicallyenhanced*|*algorithmicmedia*) return 0 ;;
-        *) return 1 ;;
-    esac
-}
-is_topaz_tool() {
-    case "$(lower "$1")" in
-        *topaz\ photo*|*topaz\ gigapixel*) return 0 ;;
-        *) return 1 ;;
-    esac
-}
-is_c2pa_ai() {
-    case "$(lower "$1")" in
-        *compositesynthetic*|*algorithmicallyenhanced*|*algorithmicmedia*|*firefly*|*remove\ object*|*uses\ genai*|*topaz*) return 0 ;;
-        *) return 1 ;;
-    esac
-}
-
-# classify <file>: read one image or sidecar. Does not write.
+# classify <file>: read one image or sidecar. Does not write. HIT_ERROR is
+# exiftool's error when the file could not be read, and empty otherwise.
 classify() {
     HIT_DST=0; HIT_AI=0; HIT_PROV=0; HIT_C2PA=0; HIT_TOPAZ=0
-    HIT_C2PA_ANY=0; HIT_DST_VALUE=""; HIT_NOTED=0
+    HIT_C2PA_ANY=0; HIT_DST_VALUE=""; HIT_NOTED=0; HIT_ERROR=""
     [ -f "$1" ] || return 0
-    exiftool -a -G1 -s "$1" > "$WORK/dump" 2>/dev/null || true
+    dump_ok=1
+    exiftool -a -G1 -s "$1" > "$WORK/dump" 2>/dev/null || dump_ok=0
+    awk -f "$SCRIPT_DIR/lib/classify.awk" "$WORK/dump" > "$WORK/class"
     while IFS= read -r line; do
-        group=$(printf '%s\n' "$line" | sed -n 's/^\[\([^]]*\)\].*/\1/p')
-        [ -n "$group" ] || continue
-        tag=$(printf '%s\n' "$line" | sed -n 's/^\[[^]]*\][[:space:]]*\([A-Za-z0-9_]*\)[[:space:]]*:.*/\1/p')
-        [ -n "$tag" ] || continue
-        value=$(printf '%s\n' "$line" | sed 's/^[^:]*:[[:space:]]*//')
-        case "$value" in *'(Binary data'*) continue ;; esac
-        [ -n "$value" ] || continue
-        case "$group" in
-            JUMBF|CBOR)
-                case "$(lower "$value")" in *c2pa*) HIT_C2PA_ANY=1 ;; esac
-                if is_c2pa_ai "$value"; then HIT_C2PA=1; HIT_C2PA_ANY=1; fi ;;
+        key="${line%%=*}"; val="${line#*=}"
+        case "$key" in
+            c2pa_any)  HIT_C2PA_ANY=1 ;;
+            # A mark is a mark here whether or not a platform is known to
+            # read it: the algorithmic source types and a record that
+            # names Topaz are cleared like the generative ones.
+            c2pa_ai|c2pa_alg|c2pa_topaz) HIT_C2PA=1 ;;
+            dst_value) HIT_DST_VALUE="$val" ;;
+            dst_ai|dst_alg) HIT_DST=1 ;;
+            ai)        HIT_AI=1 ;;
+            prov)      HIT_PROV=1 ;;
+            topaz)     HIT_TOPAZ=1 ;;
+            noted)     HIT_NOTED=1 ;;
+            error)     HIT_ERROR="$val" ;;
         esac
-        case "$tag" in
-            DigitalSourceType)
-                case "$group" in
-                    XMP*)
-                        if [ -z "$HIT_DST_VALUE" ]; then HIT_DST_VALUE="$value"; else HIT_DST_VALUE="$HIT_DST_VALUE, $value"; fi
-                        if is_ai_source "$value"; then HIT_DST=1; fi ;;
-                    JUMBF|CBOR)
-                        HIT_C2PA_ANY=1
-                        if is_ai_source "$value"; then HIT_C2PA=1; fi ;;
-                esac ;;
-            AISystemUsed|AIPromptInformation) HIT_AI=1 ;;
-            Provenance) HIT_PROV=1 ;;
-            CreatorTool|HistorySoftwareAgent|Software)
-                if is_topaz_tool "$value"; then HIT_TOPAZ=1; fi ;;
-            RetouchAreaFill_method|RetouchAreasFill_method)
-                case "$(lower "$value")" in *firefly*) HIT_NOTED=1 ;; esac ;;
-        esac
-    done < "$WORK/dump"
+    done < "$WORK/class"
+    if [ "$dump_ok" = 0 ] && [ -z "$HIT_ERROR" ]; then HIT_ERROR="exiftool could not read this file"; fi
+    return 0
 }
 
 # --- scan: report classes, write no image --------------------------------
@@ -215,6 +199,7 @@ scan_report() {
     printf 'remover-mark: %d\n' "$n_rem"
     printf 'noted: %d\n' "$n_noted"
     printf 'clean: %d\n' "$n_clean"
+    printf 'unread: %d\n' "$n_unread"
     while IFS= read -r rec; do
         [ -n "$rec" ] || continue
         class=$(printf '%s' "$rec" | cut -f1)
@@ -227,18 +212,28 @@ scan_report() {
             printf '%s %s :: %s\n' "$class" "$path" "$detail"
         fi
     done < "$WORK/hits"
-    printf 'ai-attribution-remover: scan content-credentials %d, iptc-digital-source-type %d, remover-mark %d, noted %d, clean %d\n' \
-        "$n_c2pa" "$n_iptc" "$n_rem" "$n_noted" "$n_clean"
+    printf 'clearable: c2pa %d, iptc %d, history %d\n' "$c_c2pa" "$c_iptc" "$c_history"
+    printf 'ai-attribution-remover: scan content-credentials %d, iptc-digital-source-type %d, remover-mark %d, noted %d, clean %d, unread %d\n' \
+        "$n_c2pa" "$n_iptc" "$n_rem" "$n_noted" "$n_clean" "$n_unread"
 }
 scan_files() {
     : > "$WORK/hits"
-    n_c2pa=0; n_iptc=0; n_rem=0; n_noted=0; n_clean=0
+    n_c2pa=0; n_iptc=0; n_rem=0; n_noted=0; n_clean=0; n_unread=0
+    # Files a write would copy for each class, counted the way one_file
+    # decides: the image or its sidecar carries the class.
+    c_c2pa=0; c_iptc=0; c_history=0
     while IFS= read -r f <&3; do
         [ -n "$f" ] || continue
         marked=0
         classify "$f"
+        if [ -n "$HIT_ERROR" ]; then
+            scan_emit unread "$HIT_ERROR" ""
+            n_unread=$((n_unread + 1))
+            continue
+        fi
         i_c2pa_any=$HIT_C2PA_ANY; i_c2pa_ai=$HIT_C2PA; i_dst_value=$HIT_DST_VALUE
         i_prov=$HIT_PROV; i_ai=$HIT_AI; i_topaz=$HIT_TOPAZ; i_noted=$HIT_NOTED
+        i_dst=$HIT_DST; s_dst=0
         s_c2pa_any=0; s_c2pa_ai=0; s_dst_value=""
         s_prov=0; s_ai=0; s_topaz=0; s_noted=0
         take_side() {
@@ -247,6 +242,7 @@ scan_files() {
             [ "$HIT_C2PA_ANY" = 1 ] && s_c2pa_any=1
             [ "$HIT_C2PA" = 1 ] && s_c2pa_ai=1
             if [ -n "$HIT_DST_VALUE" ] && [ -z "$s_dst_value" ]; then s_dst_value=$HIT_DST_VALUE; fi
+            [ "$HIT_DST" = 1 ] && s_dst=1
             [ "$HIT_PROV" = 1 ] && s_prov=1
             [ "$HIT_AI" = 1 ] && s_ai=1
             [ "$HIT_TOPAZ" = 1 ] && s_topaz=1
@@ -258,6 +254,9 @@ scan_files() {
         if [ -n "$EXT" ]; then side_b="$(dirname "$f")/$STEM.xmp"; else side_b=""; fi
         take_side "$side_a"
         take_side "$side_b"
+        if [ "$i_c2pa_ai$s_c2pa_ai" != "00" ]; then c_c2pa=$((c_c2pa + 1)); fi
+        if [ "$i_dst$s_dst" != "00" ]; then c_iptc=$((c_iptc + 1)); fi
+        if [ "$i_prov$i_ai$i_topaz$s_prov$s_ai$s_topaz" != "000000" ]; then c_history=$((c_history + 1)); fi
         if [ "$i_c2pa_any" = 1 ]; then
             if [ "$i_c2pa_ai" = 1 ]; then detail=ai; else detail=other; fi
             scan_emit content-credentials "$detail" ""
@@ -389,7 +388,8 @@ if [ "$mode" = file ]; then
     printf '%s\n' "$src" > "$WORK/list"
 else
     if [ "$depth" = all ]; then
-        find "$src" -type d -name '.*' -prune -o -type f ! -name '.*' -print > "$WORK/found"
+        # -mindepth 1 keeps the dot-folder rule off the folder that was named.
+        find "$src" -mindepth 1 -type d -name '.*' -prune -o -type f ! -name '.*' -print > "$WORK/found"
     else
         find "$src" -maxdepth 1 -type f ! -name '.*' -print > "$WORK/found"
     fi
@@ -409,6 +409,7 @@ fi
 
 if [ "$scan" = 1 ]; then
     scan_files
+    if [ "$n_unread" -gt 0 ]; then exit 1; fi
     exit 0
 fi
 
@@ -434,6 +435,11 @@ one_file() {
     i_dst=0; i_ai=0; i_prov=0; i_c2pa=0; i_topaz=0
     s_dst=0; s_ai=0; s_prov=0; s_c2pa=0; s_topaz=0
     classify "$f"
+    if [ -n "$HIT_ERROR" ]; then
+        # Not shown to be clean, so it is not reported as clean.
+        STATUS=failed; NOTE="could not be read: $HIT_ERROR"
+        return 0
+    fi
     i_dst=$HIT_DST; i_ai=$HIT_AI; i_prov=$HIT_PROV; i_c2pa=$HIT_C2PA; i_topaz=$HIT_TOPAZ
     side_a="$f.xmp"
     split_base "$(basename "$f")"

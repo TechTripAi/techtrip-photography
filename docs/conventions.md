@@ -53,8 +53,8 @@ A recipe that cannot verify its output against its source says so in its referen
 
 ## Frontmatter
 - `name`, `description` (at most 1024 characters; Copilot CLI silently skips longer ones).
-- Both skills are model-invoked and keep a rich trigger description so plain language
-  reaches them.
+- The worker skills are model-invoked and keep a rich trigger description so plain
+  language reaches them.
 - `argument-hint` on anything that takes an argument.
 
 ## Writing skill text
@@ -82,7 +82,10 @@ A recipe that cannot verify its output against its source says so in its referen
   it in a function and call that.
 - A usage comment at the top of every script: what it does, usage, exit codes.
 - Exit codes: 0 done, 1 something failed or nothing to do, 2 usage, 3 tool missing, 4
-  operating system not supported.
+  operating system not supported. A script that opens a window for a choice adds 5, no
+  window can be opened here, and 6, cancelled or nothing ticked.
+- A choice that decides what is written is made in a window a script opens, and the
+  script that writes refuses to run without it. It has no default.
 
 ## Release
 1. Bump `version` in `plugin.json`, `.claude-plugin/plugin.json` and the entry in

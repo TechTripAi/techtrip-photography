@@ -1,8 +1,8 @@
 {
   "name": "techtrip-photography",
   "displayName": "TechTrip Photography",
-  "version": "0.2.0",
-  "description": "Non-destructive image tools for photographers. Converts HEIC or HEIF photos to TIFF files that hold exactly the pixels the original decodes to, with capture date, location, lens data and colour profile kept. Writes a new copy of a file or a folder only when Photoshop, Lightroom or Topaz Photo left AI attribution, and keeps camera data, caption, copyright and the photographer credit. Never changes or deletes an original and never replaces an existing file. Includes a guided tour, photo-expert.",
+  "version": "0.2.1",
+  "description": "Non-destructive image tools for photographers. Converts HEIC or HEIF photos to TIFF files that hold exactly the pixels the original decodes to, with capture date, location, lens data and colour profile kept. Writes a new copy of a file or a folder only when Photoshop, Lightroom or Topaz Photo left AI attribution, and keeps camera data, caption, copyright and the photographer credit. Reports the metadata that is set on one file or a folder, and whether Facebook or Instagram would flag it from that metadata. Never changes or deletes an original and never replaces an existing file. Includes a guided tour, photo-expert.",
   "author": {
     "name": "Terry Trippany (Try AI Solutions)",
     "email": "terry.trippany@techtrip.ai",

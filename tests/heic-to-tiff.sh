@@ -52,6 +52,12 @@ if [ "$pre" != 0 ]; then
     finish
 fi
 pass "preflight is ready"
+# list.sh and pick.sh check the tools themselves, so no separate check is
+# needed before a window opens.
+mkdir -p "$T/nobin" "$T/nolist"
+is "list.sh stops when a tool is hidden" "$(PATH="$T/nobin:/usr/bin:/bin" bash "$S/list.sh" "$T/nolist" >/dev/null 2>&1; printf '%s' $?)" 3
+has "list.sh names the install command" "$(PATH="$T/nobin:/usr/bin:/bin" bash "$S/list.sh" "$T/nolist" 2>&1 || true)" "brew install"
+is "pick.sh stops before its window when a tool is hidden" "$(PATH="$T/nobin:/usr/bin:/bin" bash "$S/pick.sh" "$T/nolist" >/dev/null 2>&1; printf '%s' $?)" 3
 
 # --- synthetic sources: a 64x48 BMP written byte by byte, encoded to HEIC by sips
 bmp="$T/fixture.bmp"

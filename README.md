@@ -6,21 +6,31 @@
 
 > **HEIC to TIFF is macOS only.** That conversion uses the decoder built into macOS. On
 > Linux and Windows it installs and reports that the conversion is not supported there yet.
-> Stripping AI attribution needs `exiftool` and runs wherever `exiftool` runs.
+> Reading metadata and stripping AI attribution need `exiftool` and run wherever `exiftool` runs.
 
-> **Status: under test (version 0.2.0).** It works and is installable, but expect rough
+> **Status: under test (version 0.2.1).** It works and is installable, but expect rough
 > edges and changes while it is being tried on real photographs. Reports of anything that
 > goes wrong are welcome as issues on this repository.
 
 **TechTrip AI's photography skills, one plugin for the whole domain.** The skills are safe
 to point at a folder of irreplaceable photographs: they read your originals, write new
 files, and never change, delete or replace anything. One turns HEIC photos into TIFF files
-with no further loss. One writes a new copy only when Photoshop, Lightroom or Topaz Photo
-left AI attribution in a file. Why that mark should come off is in
+with no further loss. One reads the metadata that is set and says whether Facebook or
+Instagram would flag a file. One writes a new copy only when Photoshop, Lightroom or
+Topaz Photo left AI attribution in a file. Why that mark should come off is in
 [Why the label comes off](#why-the-label-comes-off). It is installed from the
 [TechTrip-AI-plugins](https://github.com/TechTripAi/TechTrip-AI-plugins) catalog.
 
+| Skill | Feature                                                                                                                                    |
+|---|--------------------------------------------------------------------------------------------------------------------------------------------|
+| `image-transform-tools` | HEIC or HEIF to TIFF with exactly the pixels the original decodes to. An HDR gain map, depth data and a Live Photo's video are not carried |
+| `image-metadata` | Reports the metadata that is set on a folder or an individual image. Will also say whether Facebook or Instagram would flag an image as AI |
+| `ai-attribution-remover` | Scan for AI attribution markers in your files, then clear the marks you choose                                                             |
+| `photo-expert` | A skill driven tour of how to use these tools and ask questions                                                                            |
+
 ## Install
+
+**Installation for the Claude Code CLI tool** Type this in Claude Code:
 
 ```
 /plugin marketplace add TechTripAi/TechTrip-AI-plugins
@@ -29,19 +39,38 @@ left AI attribution in a file. Why that mark should come off is in
 ```
 
 The first line registers the TechTrip catalog, the second installs the plugin, the third
-starts its tour. For Copilot
-CLI, Cursor, Codex, Gemini CLI and other tools, see "Other AI tools" below.
+starts its tour.
+
+**Command line.** The installs for Copilot CLI, Cursor, Codex and Gemini CLI are typed
+in a terminal. The commands are in [Other AI tools](#other-ai-tools).
+
+The skills require third party command-line tools. Install those in a terminal:
+
+```
+brew install exiftool
+brew install libtiff
+```
+
+Those two lines are for macOS with Homebrew. On Linux, install `exiftool` with the
+system's package manager: `sudo apt-get install libimage-exiftool-perl` on Debian and
+Ubuntu, `sudo dnf install perl-Image-ExifTool` on Fedora. On Windows,
+`winget install OliverBetz.ExifTool`. A skill that finds `exiftool` missing prints the
+line for the system it is on.
+
+`exiftool` is required on every system. `libtiff` supplies `tiffcp` and `tiffinfo` for
+HEIC to TIFF transformations, which also needs `sips`. `sips` is part of macOS. What each one is for is
+in [Requirements](#requirements).
 
 ## Requirements
 
+These are command-line tools. The install commands are in [Install](#install). The skills
+check for them before they run and print the install command when one is missing.
+
 - **macOS, for HEIC to TIFF.** That conversion decodes with `sips`, which is part of macOS,
   so the result matches what Apple Photos and Preview show. It also needs `tiffcp` and
-  `tiffinfo`: `brew install libtiff`.
-- **`exiftool`:** `brew install exiftool`. The HEIC conversion uses it to copy capture
-  data, and stripping AI attribution needs it on any system.
-
-The skills check for these before they run and tell you what is missing; they do not
-install them.
+  `tiffinfo` from `libtiff`.
+- **`exiftool`.** The HEIC conversion uses it to copy capture data. Reading metadata and
+  stripping AI attribution need it on any system.
 
 ## How it works
 
@@ -124,24 +153,40 @@ Lightroom or Topaz Photo, is treated as a reason to add one. That is a ridiculou
 for the mark. `ai-attribution-remover` writes a new copy with it removed. A file with no
 such mark is left as it is.
 
+How a platform decides to add that label, in plain language, is in
+[How a platform adds an AI label](skills/image-metadata/references/social-ai-labels.md).
+It explains the two notes a file can carry, what Facebook, Instagram, Threads, TikTok,
+YouTube, Pinterest, LinkedIn and X have actually said, and which actions in Firefly,
+Photoshop, Lightroom, Topaz Photo, Topaz Gigapixel and DxO write a note.
+
 ## Skills included
 
 - **`image-transform-tools`**: the HEIC to TIFF conversion above. Works out the folders and
   whether you want the whole folder or a selection, checks the tools, converts, verifies
   and reports. Try "convert the HEIC files in this folder to TIFF", or `/image-transform-tools`.
+- **`image-metadata`**: the metadata that is set on one file or a folder, and whether
+  Facebook or Instagram would flag each image from that metadata. A file is on screen
+  only. A folder is on screen, and a markdown file is written only when you ask. A small
+  report is the verdict with the AI, copyright, camera, shot and location fields, and a
+  full report is every set field. Try "show me the exif on this photo", or
+  `/image-metadata`.
 - **`ai-attribution-remover`**: a scan of one file or a folder, then a new copy only when
   you ask and only for the marks you tick once for that whole run. The scan counts
   Content Credentials, an IPTC digital source type, other marks, and a Firefly retouch
-  note. A file with none of the ticked marks gets no new file. Try "scan this folder for
+  note. The marks are ticked in a window with a checkbox for each kind the scan found,
+  the same window in every AI tool, and nothing is cleared that was not ticked. A file
+  with none of the ticked marks gets no new file. Try "scan this folder for
   content credentials", or `/ai-attribution-remover`.
 - **`photo-expert`**: a menu-style tour that hands you the prompts to type and never runs
   anything. Try "give me the photo tour", or `/techtrip-photography:photo-expert`.
 
 ## Other AI tools
 
-The three folders under `skills/` are plain Agent Skills, and each worker skill carries
+Type these commands in a terminal.
+
+The four folders under `skills/` are plain Agent Skills, and each worker skill carries
 its own scripts and references, so it works in any tool that reads a skills folder. One
-command installs all three skills for Cursor, Codex, Gemini CLI and other tools:
+command installs all four skills for Cursor, Codex, Gemini CLI and other tools:
 
 ```
 npx skills add TechTripAi/techtrip-photography -g
@@ -183,7 +228,9 @@ name pointing at whichever loaded first.
 ## What it writes
 
 Only the files you ask for. A conversion writes one `.tif` per photo in the destination
-folder you name and, when you ask for one, a report file. A strip writes a new image only
+folder you name and, when you ask for one, a report file. A metadata look writes nothing
+for one file. For a folder it writes a markdown file only when you ask, in the directory
+you name, and it writes no image. A strip writes a new image only
 for a file that carries AI attribution, under a name that is not the original, and a
 report when you ask for one. While a file is being written it has a temporary name
 starting with `.image-transform` or `.ai-attribution` in the destination folder; that is
