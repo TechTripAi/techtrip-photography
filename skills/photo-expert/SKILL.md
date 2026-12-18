@@ -219,8 +219,8 @@ The plugin is installed from the TechTrip-AI-plugins catalog:
 ```
 
 Update with `/plugin update techtrip-photography@TechTrip-AI-plugins`, then start a new
-session. The README in the plugin repository has the install and update commands for
-Copilot CLI, Codex, Grok Build, Gemini CLI and other tools.
+session. The README in the plugin repository has the install commands for Copilot CLI,
+Codex, Grok Build, Gemini CLI and other tools, and links to their update commands.
 
 ## Section 12: scanning, then stripping an AI attribution label
 
