@@ -3,6 +3,31 @@
 All notable changes to `techtrip-photography` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.2] - 2026-12-18
+
+### Fixed
+- **`image-transform-tools`, `image-metadata` and `ai-attribution-remover` now load in
+  GitHub Copilot CLI.**
+  Their frontmatter carried `argument-hint`, a Claude Code key that is not part of Agent Skills.
+  Copilot CLI 1.0.128 refuses to load a skill with such a key and still reports the plugin
+  as installed, so only the tour was usable there. The key is removed; what each skill takes
+  as an argument is in its description. Nothing else about the skills changed.
+
+### Changed
+- **The README has one short "Install and update" section, linked from the top of the page.**
+  It gives the Claude Code commands, a table of install commands for GitHub Copilot CLI,
+  Codex, Grok Build and the `npx skills` route for Gemini CLI and other tools, and a link
+  to the catalog's install reference for updating and uninstalling. It replaces the
+  separate "Install", "Other AI tools" and "Updating" sections. `image-metadata`
+  was run in Codex, Grok Build and Copilot CLI from an installed copy of the plugin, and
+  each ran the skill's own script and gave the same report.
+- **`scripts/check.sh` fails on any frontmatter key outside Agent Skills** (`name`,
+  `description`, `license`, `compatibility`, `metadata`, `allowed-tools`), and runs the
+  Agent Skills reference validator on the skill files as shipped. It used to strip
+  `argument-hint` before validating, which is how the Copilot CLI failure went unseen.
+  `docs/conventions.md`, `AGENTS.md` and `CLAUDE.md` state the rule.
+- The tour, `photo-expert`, points at the new README section for the other tools.
+
 ## [0.2.1] - 2026-11-30
 
 ### Added
