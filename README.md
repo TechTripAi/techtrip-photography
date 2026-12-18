@@ -10,7 +10,7 @@
 > Linux and Windows it installs and reports that the conversion is not supported there yet.
 > Reading metadata and stripping AI attribution need `exiftool` and run wherever `exiftool` runs.
 
-> **Status: under test (version 0.2.1).** It works and is installable, but expect rough
+> **Status: under test (version 0.2.2).** It works and is installable, but expect rough
 > edges and changes while it is being tried on real photographs. Reports of anything that
 > goes wrong are welcome as issues on this repository.
 
