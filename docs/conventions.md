@@ -60,6 +60,10 @@ A recipe that cannot verify its output against its source says so in its referen
   load a skill that has any other key, including Claude Code's `argument-hint`, while
   still reporting the plugin as installed (found 2026-12-18). What a skill takes as an
   argument is said in its description. `check.sh` fails on any other key.
+- `compatibility`, on every skill that has a `scripts/` folder: one line, at most 500
+  characters, naming the tools the scripts need, the systems they run on, and the script
+  that reports what is missing. No tool acts on it; it is there for the reader and the
+  agent. `check.sh` fails when it is absent. A tour has no scripts and no such line.
 
 ## Writing skill text
 - The user never has to name a script or a flag. Skill text is written so the agent works

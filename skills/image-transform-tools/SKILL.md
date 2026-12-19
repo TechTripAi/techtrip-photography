@@ -1,6 +1,7 @@
 ---
 name: image-transform-tools
 description: "Non-destructive image transformations on a folder of image files. First recipe: HEIC or HEIF (iPhone photos, Apple Photos exports) to TIFF with no further loss, pixel-for-pixel what the original decodes to, with capture date, location, lens data and colour profile kept. Converts a whole folder or only the files the user ticks in a checkbox list, checks the needed tools first, offers a dry run, verifies every output, and can write a report. It never changes, moves or deletes an original and never replaces an existing file. macOS. Use it whenever the user wants to convert, transform or batch-process image files: HEIC to TIFF, iPhone photos for Lightroom, Photoshop, Topaz or another editor, edits on HEIC files that shift or change colour when reopened, a lossless copy of a folder of photos, or a report of what was converted. Triggers on: convert these HEIC files, heic to tiff, turn my iPhone photos into TIFFs, batch convert this folder, let me pick which photos to convert, what would be converted."
+compatibility: "The HEIC recipe requires macOS (it decodes with sips), tiffcp and tiffinfo from libtiff, and exiftool. scripts/preflight.sh reports what is missing and how to install it."
 ---
 
 # image-transform-tools

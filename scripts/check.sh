@@ -29,6 +29,12 @@ for skill in skills/*/; do
     grep -q '^disable-model-invocation: true' "$md" && fail "$name: must stay model-invocable" || ok "$name: model-invocable"
     extra="$(awk 'NR==1{next} /^---/{exit} /^[A-Za-z_-]+:/{k=$0; sub(/:.*/,"",k); if (k !~ /^(name|description|license|compatibility|metadata|allowed-tools)$/) printf "%s ", k}' "$md")"
     [ -z "$extra" ] && ok "$name: only Agent Skills frontmatter keys" || fail "$name: frontmatter key Copilot CLI refuses to load: $extra(Agent Skills keys only)"
+    if [ -d "skills/$name/scripts" ]; then
+        compat="$(awk 'NR>1 && /^---/{exit} /^compatibility:/{sub(/^compatibility:[ \t]*/,""); print}' "$md")"
+        clen=${#compat}
+        if [ "$clen" -ge 1 ] && [ "$clen" -le 500 ]; then ok "$name: declares compatibility ($clen chars)"
+        else fail "$name: runs scripts, so its frontmatter must declare compatibility, 1 to 500 characters (has $clen)"; fi
+    fi
     grep -q "\*\*\`$name\`\*\*" README.md && ok "$name: listed in README" || fail "$name: not in README Skills included"
     if [ "$name" != "$tour" ] && [ -f "skills/$tour/SKILL.md" ]; then
         grep -q "$name" "skills/$tour/SKILL.md" && ok "$name: covered by $tour" || fail "$name: not mentioned in $tour"
