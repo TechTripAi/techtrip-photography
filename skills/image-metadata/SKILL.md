@@ -1,6 +1,7 @@
 ---
 name: image-metadata
 description: "Read the metadata that is set on one image or a folder, and say whether Facebook or Instagram would flag it from that metadata. A small report is that verdict with the AI, copyright, camera, shot and location fields. A full report is every set field. A file is printed on screen and nothing is written. A folder is printed on screen, and a markdown file is written only when you ask. Unset fields are left out. Never changes or deletes an original. Use it to show the exif, to report metadata for a folder, or to ask whether Facebook or Instagram would flag a photo. Triggers on: show me the exif, what's in this photo, metadata for this folder, will Facebook flag this, will Instagram flag this."
+compatibility: "Requires bash and exiftool. macOS, Linux, or Windows through Git Bash. scripts/preflight.sh reports what is missing and how to install it."
 ---
 
 # image-metadata

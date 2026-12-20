@@ -229,7 +229,7 @@ Never test against a folder of real photographs that has no backup.
   description carries "tour" and "how do I use" (the catalog's `docs/packaging.md`).
 - `description` is at most 1024 characters (Copilot CLI silently skips longer skills).
 - SKILL.md frontmatter uses only Agent Skills spec keys. No Claude Code extension such as
-  `argument-hint`: Copilot CLI refuses to load a skill that carries one. The worker skills stay model-invocable:
+  `argument-hint`: Copilot CLI refuses to load a skill that carries one. A skill with a `scripts/` folder also declares `compatibility` (tools, systems, the script that reports what is missing); `check.sh` fails without it. The worker skills stay model-invocable:
   plain language such as "convert these HEIC files" must reach `image-transform-tools`,
   and "show me the exif" must reach `image-metadata`.
 - Skill text names no tool of any one harness. Where a harness feature could help (a
